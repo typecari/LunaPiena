@@ -26,24 +26,37 @@ const BlockedDates = {
         { start: "2026-11-14", end: "2026-12-07" },
         { start: "2026-12-12", end: "2026-12-12" },
         { start: "2026-12-18", end: "2026-12-31" },
-        
+
         // 2027
-        // Add your 2027 blocked dates here
-       { start: "2027-01-01", end: "2027-01-07" },
-       { start: "2027-01-13", end: "2027-01-19" },
-       { start: "2027-02-03", end: "2027-02-03" },
-       { start: "2027-02-18", end: "2027-02-22" },
-       { start: "2027-03-17", end: "2027-03-21" },
-       { start: "2027-03-22", end: "2027-03-28" },
-       { start: "2027-05-28", end: "2027-06-07" },
-       { start: "2027-09-01", end: "2027-09-06" },
-       { start: "2027-11-22", end: "2027-12-10" },
-       
-        
+        { start: "2027-01-01", end: "2027-01-07" },
+        { start: "2027-01-13", end: "2027-01-19" },
+        { start: "2027-02-03", end: "2027-02-03" },
+        { start: "2027-02-18", end: "2027-02-22" },
+        { start: "2027-03-17", end: "2027-03-21" },
+        { start: "2027-03-22", end: "2027-03-28" },
+        { start: "2027-05-28", end: "2027-06-07" },
+        { start: "2027-09-01", end: "2027-09-06" },
+        { start: "2027-11-22", end: "2027-12-10" },
+
         // 2028
         // Add your 2028 blocked dates here
         // { start: "2028-01-01", end: "2028-01-05" },
     ],
+
+    /**
+     * Parse "YYYY-MM-DD" (or a Date) as a LOCAL date at midnight.
+     * Avoids the UTC shift that makes new Date("YYYY-MM-DD") land on the
+     * previous day in US timezones.
+     * @param {Date|string} d
+     * @returns {Date}
+     */
+    parseLocal: function(d) {
+        if (d instanceof Date) {
+            return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        }
+        const [y, m, day] = String(d).split('-').map(Number);
+        return new Date(y, m - 1, day);
+    },
 
     /**
      * Check if a specific date is blocked
@@ -51,15 +64,13 @@ const BlockedDates = {
      * @returns {boolean} - True if date is blocked
      */
     isBlocked: function(date) {
-        const checkDate = new Date(date);
-        checkDate.setHours(0, 0, 0, 0);
-        
+        const checkDate = this.parseLocal(date);
+
         for (const range of this.ranges) {
-            const start = new Date(range.start);
-            const end = new Date(range.end);
-            start.setHours(0, 0, 0, 0);
+            const start = this.parseLocal(range.start);
+            const end = this.parseLocal(range.end);
             end.setHours(23, 59, 59, 999);
-            
+
             if (checkDate >= start && checkDate <= end) {
                 return true;
             }
@@ -74,17 +85,15 @@ const BlockedDates = {
      * @returns {boolean} - True if any overlap exists
      */
     hasOverlap: function(startDate, endDate) {
-        const checkStart = new Date(startDate);
-        const checkEnd = new Date(endDate);
-        checkStart.setHours(0, 0, 0, 0);
+        const checkStart = this.parseLocal(startDate);
+        const checkEnd = this.parseLocal(endDate);
         checkEnd.setHours(23, 59, 59, 999);
-        
+
         for (const range of this.ranges) {
-            const blockStart = new Date(range.start);
-            const blockEnd = new Date(range.end);
-            blockStart.setHours(0, 0, 0, 0);
+            const blockStart = this.parseLocal(range.start);
+            const blockEnd = this.parseLocal(range.end);
             blockEnd.setHours(23, 59, 59, 999);
-            
+
             // Check for any overlap
             if (checkStart <= blockEnd && checkEnd >= blockStart) {
                 return true;
@@ -102,7 +111,7 @@ const BlockedDates = {
     getBlockedDaysInMonth: function(year, month) {
         const blockedDays = [];
         const daysInMonth = new Date(year, month + 1, 0).getDate();
-        
+
         for (let day = 1; day <= daysInMonth; day++) {
             const date = new Date(year, month, day);
             if (this.isBlocked(date)) {
@@ -121,7 +130,7 @@ const BlockedDates = {
     getMonthStatus: function(year, month) {
         const daysInMonth = new Date(year, month + 1, 0).getDate();
         const blockedDays = this.getBlockedDaysInMonth(year, month);
-        
+
         if (blockedDays.length === 0) {
             return 'available';
         } else if (blockedDays.length === daysInMonth) {
@@ -135,30 +144,34 @@ const BlockedDates = {
      * Get blocked ranges that fall within a specific month
      * @param {number} year - Year
      * @param {number} month - Month (0-11)
-     * @returns {string} - Formatted string of blocked ranges (e.g., "Apr 1-16")
+     * @returns {string} - Formatted string of blocked ranges (e.g., "Apr 1–16")
      */
     getBlockedRangesText: function(year, month) {
-        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 
+        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
                            'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
         const ranges = [];
-        
+
         for (const range of this.ranges) {
-            const start = new Date(range.start);
-            const end = new Date(range.end);
-            
+            const start = this.parseLocal(range.start);
+            const end = this.parseLocal(range.end);
+
             // Check if this range overlaps with the given month
             const monthStart = new Date(year, month, 1);
             const monthEnd = new Date(year, month + 1, 0);
-            
+
             if (start <= monthEnd && end >= monthStart) {
                 // Determine the visible portion within this month
                 const visibleStart = start < monthStart ? 1 : start.getDate();
                 const visibleEnd = end > monthEnd ? monthEnd.getDate() : end.getDate();
-                
-                ranges.push(`${monthNames[month]} ${visibleStart}–${visibleEnd}`);
+
+                if (visibleStart === visibleEnd) {
+                    ranges.push(`${monthNames[month]} ${visibleStart}`);
+                } else {
+                    ranges.push(`${monthNames[month]} ${visibleStart}–${visibleEnd}`);
+                }
             }
         }
-        
+
         return ranges.join(', ');
     },
 
@@ -172,27 +185,27 @@ const BlockedDates = {
         if (!checkinDate || !checkoutDate) {
             return { valid: false, message: 'Please select both check-in and check-out dates.' };
         }
-        
-        const checkin = new Date(checkinDate);
-        const checkout = new Date(checkoutDate);
+
+        const checkin = this.parseLocal(checkinDate);
+        const checkout = this.parseLocal(checkoutDate);
         const today = new Date();
         today.setHours(0, 0, 0, 0);
-        
+
         if (checkin < today) {
             return { valid: false, message: 'Check-in date cannot be in the past.' };
         }
-        
+
         if (checkout <= checkin) {
             return { valid: false, message: 'Check-out date must be after check-in date.' };
         }
-        
+
         if (this.hasOverlap(checkinDate, checkoutDate)) {
-            return { 
-                valid: false, 
-                message: 'Sorry, some dates in your selected range are not available. Please choose different dates.' 
+            return {
+                valid: false,
+                message: 'Sorry, some dates in your selected range are not available. Please choose different dates.'
             };
         }
-        
+
         return { valid: true, message: 'Dates are available!' };
     }
 };
