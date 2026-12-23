@@ -610,7 +610,7 @@ const TRANSLATIONS = {
     footer_tagline:         "Una experiencia de hotel boutique de Lupo, donde el encanto italiano se une a la modernidad.",
 
     // Guest Portal
-    gp_welcome_eyebrow:     "Bienvenidos a Luna Piena",
+    gp_welcome_eyebrow:     "Bienvenid@(s) a Luna Piena",
     gp_checkin_label:        "Llegada",
     gp_checkout_label:       "Salida",
     gp_room_label:           "Habitación",
