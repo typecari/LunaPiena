@@ -680,7 +680,8 @@
             const today  = new Date();
             const todayStr = today.toISOString().slice(0,10);
 
-            let displayYear = today.getFullYear();
+            const FIRST_YEAR = Math.max(2027, today.getFullYear());
+            let displayYear = FIRST_YEAR;
             let selStart = null, selEnd = null;
 
             // Set min date on inputs
@@ -692,7 +693,8 @@
             }
 
             function renderCalendar() {
-                yearLabel.textContent = displayYear;
+             yearLabel.textContent = displayYear;
+            prevBtn.style.visibility = displayYear > FIRST_YEAR ? 'visible' : 'hidden';
                 grid.innerHTML = '';
 
                 for (let m = 0; m < 12; m++) {
@@ -807,7 +809,7 @@
             });
 
             // Year nav
-            prevBtn.addEventListener('click', function() { displayYear--; renderCalendar(); });
+            prevBtn.addEventListener('click', function() { if (displayYear > FIRST_YEAR) displayYear--; renderCalendar(); });
             nextBtn.addEventListener('click', function() { displayYear++; renderCalendar(); });
 
             // Initial render
